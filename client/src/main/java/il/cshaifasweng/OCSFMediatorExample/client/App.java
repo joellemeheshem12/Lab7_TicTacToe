@@ -5,8 +5,8 @@ import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.TextInputDialog;
 import javafx.stage.Stage;
-import org.greenrobot.eventbus.EventBus;
 
 import java.io.IOException;
 
@@ -17,8 +17,16 @@ public class App extends Application {
 
     @Override
     public void start(Stage stage) throws IOException {
-        /*  EventBus.getDefault().register(this);*/
         client = SimpleClient.getClient();
+
+        // GUI to initialize the connection (server IP/host).
+        TextInputDialog dialog = new TextInputDialog(SimpleClient.DEFAULT_HOST);
+        dialog.setTitle("Connect to Server");
+        dialog.setHeaderText("Enter the server IP address");
+        dialog.setContentText("Host:");
+        String host = dialog.showAndWait().orElse(SimpleClient.DEFAULT_HOST);
+        client.setHost(host.isBlank() ? SimpleClient.DEFAULT_HOST : host.trim());
+
         client.openConnection();
 
         scene = new Scene(loadFXML("primary"), 640, 520);
@@ -38,7 +46,6 @@ public class App extends Application {
 
     @Override
     public void stop() throws Exception {
-        /*EventBus.getDefault().unregister(this);*/
         if (client != null && client.isConnected()) {
             client.sendToServer(new GameMessage("leave", null));
             client.closeConnection();

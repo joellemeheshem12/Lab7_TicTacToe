@@ -1,54 +1,59 @@
-# Lab 7 – OCSF + EventBus Tic-Tac-Toe Solution
+# Lab 7 – OCSF + EventBus: Multiplayer Tic-Tac-Toe
 
-## What to replace/add
+A two-player Tic-Tac-Toe game built on the OCSF client-server framework, using
+GreenRobot **EventBus** to deliver server messages to the JavaFX UI.
 
-Copy these files into your existing project:
+## Modules
 
-### entities module
-- `entities/src/main/java/il/cshaifasweng/OCSFMediatorExample/entities/GameMessage.java`
-- `entities/src/main/java/il/cshaifasweng/OCSFMediatorExample/entities/Move.java`
-- `entities/src/main/java/il/cshaifasweng/OCSFMediatorExample/entities/GameState.java`
+- **entities** – shared serializable messages (`GameMessage`, `Move`, `GameState`).
+- **server** – `SimpleServer` (extends OCSF `AbstractServer`) coordinates the game:
+  assigns X/O randomly, picks who starts, validates every move, detects win/draw,
+  and broadcasts the board to both players.
+- **client** – JavaFX app. `SimpleClient` (extends OCSF `AbstractClient`) receives
+  server messages and posts them on EventBus; `PrimaryController` subscribes and
+  updates the board.
 
-### server module
-Replace:
-- `server/src/main/java/il/cshaifasweng/OCSFMediatorExample/server/App.java`
-- `server/src/main/java/il/cshaifasweng/OCSFMediatorExample/server/SimpleServer.java`
+## Build
 
-### client module
-Replace/add:
-- `client/src/main/java/il/cshaifasweng/OCSFMediatorExample/client/App.java`
-- `client/src/main/java/il/cshaifasweng/OCSFMediatorExample/client/Main.java`
-- `client/src/main/java/il/cshaifasweng/OCSFMediatorExample/client/SimpleClient.java`
-- `client/src/main/java/il/cshaifasweng/OCSFMediatorExample/client/PrimaryController.java`
-- `client/src/main/java/il/cshaifasweng/OCSFMediatorExample/client/ServerMessageEvent.java`
-- `client/src/main/resources/il/cshaifasweng/OCSFMediatorExample/client/primary.fxml`
+Requires **JDK 17+** and Maven.
 
-## How to run in IntelliJ
+```bash
+mvn clean package
+```
 
-1. Open the parent project.
-2. Run Maven install on the parent project:
+This produces the runnable jars:
+
+- `server/target/server-0.0.1-SNAPSHOT-jar-with-dependencies.jar`
+- `client/target/client-0.0.1-SNAPSHOT.jar`
+
+## Run
+
+### Same computer (two players)
+
+1. Start the server:
    ```bash
-   mvnd clean install
+   java -jar server/target/server-0.0.1-SNAPSHOT-jar-with-dependencies.jar
    ```
-3. Run the server module:
+2. Start a client, enter `localhost` in the connection dialog:
    ```bash
-   cd server
-   mvnd clean install exec:java
+   java -jar client/target/client-0.0.1-SNAPSHOT.jar
    ```
-4. Run the client module:
-   ```bash
-   cd client
-   mvnd javafx:run
-   ```
-5. Enable `Allow multiple instances` in the client run configuration.
-6. Run a second client.
+3. Start a second client (same command) and enter `localhost` again.
 
-## Game behavior
+### Two different computers
 
-- The first connected player waits.
-- When the second player connects, the server randomly assigns X/O.
-- The server randomly chooses who starts.
-- Clients click cells in the JavaFX GUI.
-- The server validates turns and occupied cells.
-- The server broadcasts the updated board to both clients through OCSF.
-- The client receives the message and uses EventBus to update the controller.
+1. **Host computer** runs the server. Find its LAN IPv4 address (`ipconfig`) and
+   allow TCP port 3000 through the firewall.
+2. Each player runs the client jar and enters the **host computer's IP** in the
+   connection dialog.
+
+> Server and client must use the same port (default **3000**), and both machines
+> must be on the same network.
+
+## Game flow
+
+- The first player to connect waits until a second player joins.
+- The server randomly assigns X/O and randomly chooses who starts.
+- Players click cells in the JavaFX board; the server validates the turn and the
+  cell, then broadcasts the updated state to both clients.
+- Win and draw are detected by the server. **New Game** resets the board.
